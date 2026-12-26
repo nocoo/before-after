@@ -1,6 +1,6 @@
 {
 	"name": "@nocoo/before-after",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"packageManager": "bun@1.5.0",
 	"description": "Zero-dependency interactive Before / After visual comparison skill and CLI with semantic decision states, progressive disclosure, and auto Light/Dark themes.",
 	"type": "module",

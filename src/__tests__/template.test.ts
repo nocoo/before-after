@@ -103,6 +103,9 @@ describe("template", () => {
 		expect(html).toContain('data-decision="later"');
 		expect(html).toContain('id="ba-spec"');
 		expect(html).toContain('id="ba-data"');
+		expect(html).toContain('id="btnCopyBottom"');
+		expect(html).toContain('id="btnPreviewSheetBottom"');
+		expect(html).toContain('id="bottomCountPill"');
 	});
 
 	it("omits global guide toggle and principles box when absent", () => {

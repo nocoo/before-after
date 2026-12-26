@@ -2,6 +2,14 @@
 
 All notable changes to `nocoo/before-after` are documented in this file.
 
+## [0.1.1] - 2026-12-26
+
+### Added
+- Bottom conclusion action bar (`#btnCopyBottom`, `#btnPreviewSheetBottom`, live summary pill) above the colophon so reviewers can copy structured Markdown right after deciding the last item.
+
+### Changed
+- Reduced extra bottom padding below the footer colophon (`80px` → `24px`) for tighter end-of-page rhythm.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

@@ -32,7 +32,7 @@ describe("e2e built scripts/ba.mjs", () => {
 		it(`runs validate, build, and patch end-to-end under ${runtime}`, () => {
 			const ver = execCli(runtime, ["version"]);
 			expect(ver.status).toBe(0);
-			expect(ver.stdout).toContain("nocoo/before-after v0.1.0");
+			expect(ver.stdout).toContain("nocoo/before-after v0.1.1");
 			expect(ver.stdout).toContain("https://github.com/nocoo/before-after");
 
 			const val = execCli(runtime, ["validate", "--in", SHOWCASE_PATH]);
@@ -53,7 +53,7 @@ describe("e2e built scripts/ba.mjs", () => {
 
 			const html = readFileSync(htmlOut, "utf8");
 			expect(html).toContain("nocoo/before-after");
-			expect(html).toContain("v0.1.0");
+			expect(html).toContain("v0.1.1");
 			expect(html).toContain("https://github.com/nocoo/before-after");
 			expect(html).toContain("MIT License");
 

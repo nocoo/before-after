@@ -87,7 +87,7 @@ describe("cli", () => {
 
 			const v = createMockDeps(dir);
 			expect(await runCli(["version"], v.deps)).toBe(0);
-			expect(v.stdout()).toContain("nocoo/before-after v0.1.0");
+			expect(v.stdout()).toContain("nocoo/before-after v0.1.1");
 
 			const vj = createMockDeps(dir);
 			expect(await runCli(["version", "--json"], vj.deps)).toBe(0);

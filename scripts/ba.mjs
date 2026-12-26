@@ -872,7 +872,7 @@ function renderStage(stage, opts = {}) {
 
 // src/version.ts
 var SKILL_NAME = "nocoo/before-after";
-var SKILL_VERSION = "0.1.0";
+var SKILL_VERSION = "0.1.1";
 var SKILL_VERSION_TAG = `v${SKILL_VERSION}`;
 var REPO_URL = "https://github.com/nocoo/before-after";
 var REPO_SLUG = "github.com/nocoo/before-after";
@@ -903,6 +903,9 @@ function getUiStrings(locale) {
       previewSummary: "预览汇总",
       copyDecisions: "复制决定",
       copied: "已复制",
+      bottomBarTitle: "审查结论已就绪",
+      bottomBarSub: "复制结构化 Markdown 结论，直接贴回对话即可执行",
+      copyConclusions: "复制结论",
       progressTitle: "审查进度",
       navTitle: "检索与目录",
       searchPlaceholder: "搜索标题、文件...",
@@ -1000,6 +1003,9 @@ function getUiStrings(locale) {
     previewSummary: "Summary",
     copyDecisions: "Copy decisions",
     copied: "Copied",
+    bottomBarTitle: "Ready to wrap up?",
+    bottomBarSub: "Copy the structured Markdown conclusions back to your chat or PR",
+    copyConclusions: "Copy conclusions",
     progressTitle: "Review Progress",
     navTitle: "Filter & Index",
     searchPlaceholder: "Search title, file...",
@@ -1541,7 +1547,7 @@ svg.ba-ico--fill { fill: currentColor; stroke: none; }
   width: 100%;
   max-width: var(--ba-max-w);
   margin: 0 auto;
-  padding: var(--ba-space-5) var(--ba-space-5) 80px;
+  padding: var(--ba-space-5) var(--ba-space-5) var(--ba-space-6);
   display: grid;
   grid-template-columns: var(--ba-rail-w) minmax(0, 1fr);
   gap: var(--ba-space-5);
@@ -2256,9 +2262,34 @@ dialog.ba-sheet::backdrop { background: var(--ba-scrim); }
 }
 .ba-sheet-foot { padding: var(--ba-space-3) var(--ba-space-5); background: var(--ba-l1); border-top: 1px solid var(--ba-hairline); display: flex; align-items: center; justify-content: flex-end; gap: var(--ba-space-2); }
 
+.ba-bottom-bar {
+  background: var(--ba-l2);
+  border-radius: var(--ba-r-xl);
+  corner-shape: var(--ba-corner-shape);
+  box-shadow: var(--ba-shadow-card);
+  padding: var(--ba-space-4) var(--ba-space-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ba-space-3) var(--ba-space-4);
+}
+.ba-bottom-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ba-bottom-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ba-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ba-fg);
+}
+.ba-bottom-sub { margin: 0; font-size: 12px; color: var(--ba-fg-3); }
+.ba-bottom-actions { display: flex; align-items: center; gap: var(--ba-space-2); flex-shrink: 0; }
+
 .ba-colophon {
-  margin-top: var(--ba-space-2);
-  padding: var(--ba-space-4) var(--ba-space-1) 0;
+  margin-top: 0;
+  padding: var(--ba-space-3) var(--ba-space-1) 0;
   border-top: 1px solid var(--ba-hairline);
   display: flex;
   flex-wrap: wrap;
@@ -2305,7 +2336,7 @@ dialog.ba-sheet::backdrop { background: var(--ba-scrim); }
 
 /* 6. Responsive & Print */
 @media (max-width: 1080px) {
-  .ba-shell { grid-template-columns: minmax(0, 1fr); padding: var(--ba-space-4) var(--ba-space-4) 72px; }
+  .ba-shell { grid-template-columns: minmax(0, 1fr); padding: var(--ba-space-4) var(--ba-space-4) var(--ba-space-6); }
   .ba-rail { display: none; }
   .ba-mobile-bar { display: flex; }
 }
@@ -2327,7 +2358,7 @@ dialog.ba-sheet::backdrop { background: var(--ba-scrim); }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 @media print {
-  .ba-topbar, .ba-rail, .ba-mobile-bar, .ba-decision-bar, .ba-seg--card-guides, .ba-detail-btn, .ba-toast { display: none !important; }
+  .ba-topbar, .ba-rail, .ba-mobile-bar, .ba-decision-bar, .ba-bottom-bar, .ba-seg--card-guides, .ba-detail-btn, .ba-toast { display: none !important; }
   .ba-shell { display: block; padding: 0; }
   .ba-card { break-inside: avoid; box-shadow: none; border: 1px solid #d4d4d4; margin-bottom: 16px; }
   .ba-drawer { display: block !important; }
@@ -2632,6 +2663,13 @@ function buildClientScript() {
     document.getElementById("railProgressText").textContent = decided + " / " + DATA.items.length;
     document.getElementById("topCountPill").textContent = decided + "/" + DATA.items.length;
     document.getElementById("mobileProgress").textContent = decided + "/" + DATA.items.length;
+    const bottomCount = document.getElementById("bottomCountPill");
+    if (bottomCount) bottomCount.textContent = decided + "/" + DATA.items.length;
+    const bottomSummary = document.getElementById("bottomStatsLine");
+    if (bottomSummary) {
+      bottomSummary.textContent =
+        UI.decFix + " " + fix + " · " + UI.decPartial + " " + partial + " · " + UI.decSkip + " " + skip + " · " + UI.decLater + " " + later;
+    }
     document.getElementById("barFix").style.width = ((fix / total) * 100) + "%";
     document.getElementById("barPartial").style.width = ((partial / total) * 100) + "%";
     document.getElementById("barSkip").style.width = ((skip / total) * 100) + "%";
@@ -2799,7 +2837,9 @@ function buildClientScript() {
   });
 
   document.getElementById("btnCopyQuick").addEventListener("click", (e) => copyWithFeedback(e.currentTarget, buildMarkdown()));
+  document.getElementById("btnCopyBottom").addEventListener("click", (e) => copyWithFeedback(e.currentTarget, buildMarkdown()));
   document.getElementById("btnPreviewSheet").addEventListener("click", openSheet);
+  document.getElementById("btnPreviewSheetBottom").addEventListener("click", openSheet);
   document.getElementById("btnPreviewSheetMobile").addEventListener("click", openSheet);
   document.getElementById("btnCloseSheet").addEventListener("click", () => sheet.close());
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
@@ -3066,6 +3106,35 @@ ${STYLESHEET}
       <p style="margin:0;font-weight:500;color:var(--ba-fg)">${escapeHtml(ui.emptyTitle)}</p>
       <button type="button" class="ba-btn" id="btnClearFilters">${escapeHtml(ui.emptyReset)}</button>
     </div>
+
+    <section class="ba-bottom-bar" aria-label="${escapeHtml(ui.copyConclusions)}">
+      <div class="ba-bottom-copy">
+        <div class="ba-bottom-title">
+          <span>${escapeHtml(ui.bottomBarTitle)}</span>
+          <span class="ba-ver-pill" id="bottomStatsLine">${escapeHtml(ui.decFix)} 0 · ${escapeHtml(ui.decPartial)} 0 · ${escapeHtml(ui.decSkip)} 0 · ${escapeHtml(ui.decLater)} 0</span>
+        </div>
+        <p class="ba-bottom-sub">${escapeHtml(ui.bottomBarSub)}</p>
+      </div>
+      <div class="ba-bottom-actions">
+        <button type="button" class="ba-btn" id="btnPreviewSheetBottom">
+          <svg class="ba-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10v11H3zM5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg>
+          <span>${escapeHtml(ui.previewSummary)}</span>
+        </button>
+        <button type="button" class="ba-btn ba-btn--primary" id="btnCopyBottom" data-swapped="false">
+          <span class="ba-swap">
+            <span class="ba-swap-main">
+              <svg class="ba-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8.5" rx="1.4"/><path d="M3 10.5V3.9A1.4 1.4 0 0 1 4.4 2.5H11"/></svg>
+              <span>${escapeHtml(ui.copyConclusions)}</span>
+            </span>
+            <span class="ba-swap-alt">
+              <svg class="ba-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"/></svg>
+              <span>${escapeHtml(ui.copied)}</span>
+            </span>
+          </span>
+          <span class="ba-count-pill" id="bottomCountPill">0/${count}</span>
+        </button>
+      </div>
+    </section>
 
     <footer class="ba-colophon">
       <div class="ba-colophon-group">
