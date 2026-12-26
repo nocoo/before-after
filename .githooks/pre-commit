@@ -1,0 +1,81 @@
+#!/usr/bin/env sh
+# === Quality Gate: pre-commit ===
+# Runs Bun native staged format/lint, optional gitleaks, index-snapshot typecheck/tests,
+# and verifies scripts/ba.mjs stays synchronized when src/ changes.
+set -e
+
+command -v git >/dev/null 2>&1 || {
+	echo "pre-commit: git is required" >&2
+	exit 1
+}
+command -v bun >/dev/null 2>&1 || {
+	echo "pre-commit: bun is required" >&2
+	exit 1
+}
+
+bun fmt --staged --no-script
+bun lint --staged --no-script --max-warnings=0
+
+repo=$(git rev-parse --show-toplevel)
+staged=$(git diff --cached --name-only)
+
+if command -v gitleaks >/dev/null 2>&1; then
+	gitleaks git --staged --no-banner --redact --config="$repo/.gitleaks.toml"
+fi
+
+snapshot=
+cleanup() {
+	status=$?
+	trap - EXIT INT TERM HUP
+	if [ -n "$snapshot" ]; then
+		rm -rf "$snapshot" || :
+		snapshot=
+	fi
+	exit "$status"
+}
+trap cleanup EXIT
+trap "exit 130" INT
+trap "exit 143" TERM
+trap "exit 129" HUP
+
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/before-after-index-XXXXXX")
+snapshot=$(cd "$snapshot" && pwd -P)
+git checkout-index --all --force --prefix="$snapshot/"
+
+if [ ! -d "$repo/node_modules" ]; then
+	echo "pre-commit: node_modules is required" >&2
+	exit 1
+fi
+if [ ! -f "$snapshot/package.json" ] || [ ! -f "$snapshot/bun.lock" ]; then
+	echo "pre-commit: staged package.json and bun.lock are required" >&2
+	exit 1
+fi
+
+mkdir -p "$snapshot/node_modules"
+for entry in "$repo/node_modules"/* "$repo/node_modules"/.[!.]*; do
+	[ -e "$entry" ] || continue
+	ln -s "$entry" "$snapshot/node_modules/${entry##*/}"
+done
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+
+(
+	cd "$snapshot"
+	bun check --no-script
+	bun test --timeout=30000
+	if [ -f "scripts/ba.mjs" ]; then
+		cp scripts/ba.mjs "$snapshot/.ba-staged.mjs"
+		bun run build >/dev/null
+		if ! cmp -s "$snapshot/.ba-staged.mjs" scripts/ba.mjs; then
+			echo "pre-commit: scripts/ba.mjs is out of date with src/. Run 'bun run build' and stage scripts/ba.mjs." >&2
+			exit 1
+		fi
+	fi
+)
+
+if printf '%s\n' "$staged" | grep -Eq '^\.github/workflows/'; then
+	if command -v actionlint >/dev/null 2>&1; then
+		actionlint -shellcheck= -pyflakes=
+	fi
+fi

@@ -1,0 +1,55 @@
+{
+	"name": "@nocoo/before-after",
+	"version": "0.1.0",
+	"packageManager": "bun@1.5.0",
+	"description": "Zero-dependency interactive Before / After visual comparison skill and CLI with semantic decision states, progressive disclosure, and auto Light/Dark themes.",
+	"type": "module",
+	"bin": {
+		"before-after": "scripts/ba.mjs"
+	},
+	"files": [
+		"SKILL.md",
+		"scripts/ba.mjs",
+		"references",
+		"examples",
+		"LICENSE",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=20.0.0"
+	},
+	"scripts": {
+		"build": "bun build src/cli.ts --target=node --format=esm --outfile=scripts/ba.mjs",
+		"build:check": "bun run build && git diff --exit-code scripts/ba.mjs",
+		"typecheck": "bun check --no-script",
+		"lint": "bun lint --no-script --max-warnings=0",
+		"lint:fix": "bun lint --no-script --fix",
+		"format": "bun fmt --check --no-script",
+		"format:write": "bun fmt --no-script",
+		"check": "bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun check --no-script",
+		"test": "bun test --timeout=30000",
+		"test:coverage": "bun test --timeout=30000 --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12"
+	},
+	"keywords": [
+		"agent-skill",
+		"before-after",
+		"design-review",
+		"visual-diff",
+		"code-review",
+		"html-report",
+		"cli"
+	],
+	"author": "nocoo",
+	"license": "MIT",
+	"homepage": "https://github.com/nocoo/before-after",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/nocoo/before-after.git"
+	},
+	"bugs": {
+		"url": "https://github.com/nocoo/before-after/issues"
+	}
+}

@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+# === Quality Gate: pre-push ===
+set -e
+
+bun run check
+bun run test:coverage
+bun run build:check
+
+if command -v actionlint >/dev/null 2>&1; then
+	actionlint -shellcheck= -pyflakes=
+fi
+if command -v gitleaks >/dev/null 2>&1; then
+	gitleaks dir --no-banner --redact --config=".gitleaks.toml" .
+fi
+if command -v osv-scanner >/dev/null 2>&1; then
+	osv-scanner scan --config="osv-scanner.toml" --lockfile="bun.lock"
+fi
